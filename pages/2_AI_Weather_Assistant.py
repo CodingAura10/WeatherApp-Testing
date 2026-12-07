@@ -4,6 +4,8 @@
 # ==============================
 
 import streamlit as st
+import html
+import pandas as pd
 
 from weather_api import (
     get_current_weather,
@@ -30,6 +32,7 @@ from backend_ai.forecast_engine import (
 )
 
 from visualcomponents.gauges import gauge
+from visualcomponents.theme import apply_theme
 
 
 # ==============================
@@ -42,6 +45,8 @@ st.set_page_config(
     layout="wide"
 )
 
+apply_theme()
+
 st.title("🧠 AI Weather Assistant")
 
 st.caption(
@@ -50,13 +55,89 @@ st.caption(
 
 
 # ==============================
+# PASTEL MESSAGE FUNCTION
+# ==============================
+
+def pastel_box(
+    message,
+    background="#F4E6EC",
+    text_color="#66565D"
+):
+
+    safe_message = html.escape(str(message))
+
+    st.markdown(
+        f"""
+        <div style="
+            background-color: {background};
+            color: {text_color};
+            padding: 14px 18px;
+            border-radius: 15px;
+            border: 1px solid #EAD5DF;
+            margin: 8px 0;
+            font-family: Nunito, sans-serif;
+        ">
+            {safe_message}
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+
+# ==============================
+# PASTEL TABLE FUNCTION
+# ==============================
+
+def pastel_table(data):
+
+    df = pd.DataFrame(data)
+
+    styled_df = (
+        df.style
+        .set_properties(**{
+            "background-color": "#FFF5F8",
+            "color": "#66565D",
+            "border-color": "#EAD5DF",
+            "font-family": "Nunito"
+        })
+        .set_table_styles([
+            {
+                "selector": "th",
+                "props": [
+                    ("background-color", "#F3DCE7"),
+                    ("color", "#66505D"),
+                    ("font-weight", "bold"),
+                    ("font-family", "Nunito"),
+                    ("border", "1px solid #EAD5DF")
+                ]
+            },
+            {
+                "selector": "td",
+                "props": [
+                    ("padding", "12px"),
+                    ("border", "1px solid #EAD5DF")
+                ]
+            }
+        ])
+    )
+
+    st.dataframe(
+        styled_df,
+        hide_index=True,
+        use_container_width=True
+    )
+
+
+# ==============================
 # LOCATION CHECK
 # ==============================
 
 if "city" not in st.session_state:
 
-    st.warning(
-        "Please choose a location on the Home page."
+    pastel_box(
+        "📍 Please choose a location on the Home page.",
+        "#FCEEDC",
+        "#765F49"
     )
 
     st.stop()
@@ -70,14 +151,18 @@ city = st.session_state["city"]
 # ==============================
 
 weather = get_current_weather(city)
+
 forecast = get_hourly_forecast(city)
+
 air_quality = get_air_quality(city)
 
 
 if weather is None:
 
-    st.error(
-        "Unable to retrieve weather data."
+    pastel_box(
+        "⚠️ Unable to retrieve weather data.",
+        "#FCEEDC",
+        "#765F49"
     )
 
     st.stop()
@@ -88,9 +173,13 @@ if weather is None:
 # ==============================
 
 temp = weather["temperature"]
+
 feels = weather["feels_like"]
+
 humidity = weather["humidity"]
+
 wind = weather["wind"]
+
 condition = weather["condition"]
 
 
@@ -145,18 +234,26 @@ with col1:
     )
 
     if score >= 85:
+
         verdict = "⭐ Excellent Conditions"
 
     elif score >= 70:
+
         verdict = "✅ Good Conditions"
 
     elif score >= 50:
-        verdict = "⚠ Manageable Conditions"
+
+        verdict = "⚠️ Manageable Conditions"
 
     else:
+
         verdict = "❌ Delay Recommended"
 
-    st.markdown(f"## {verdict}")
+    pastel_box(
+        verdict,
+        "#E9F0E6",
+        "#536653"
+    )
 
     st.metric(
         "Suitability Score",
@@ -168,7 +265,11 @@ with col2:
 
     st.subheader("🌤 Weather Personality")
 
-    st.success(personality[0])
+    pastel_box(
+        personality[0],
+        "#EEEAF6",
+        "#75658D"
+    )
 
     st.write(personality[1])
 
@@ -184,10 +285,20 @@ st.subheader("🔎 What Influenced The Score?")
 for factor, impact in factors:
 
     if impact > 0:
-        st.success(f"{factor}: +{impact}")
+
+        pastel_box(
+            f"✨ {factor}: +{impact}",
+            "#E9F0E6",
+            "#536653"
+        )
 
     else:
-        st.warning(f"{factor}: {impact}")
+
+        pastel_box(
+            f"🌷 {factor}: {impact}",
+            "#FCEEDC",
+            "#765F49"
+        )
 
 
 # ==============================
@@ -202,7 +313,11 @@ insight = generate_ai_insight(
     forecast
 )
 
-st.info(insight)
+pastel_box(
+    insight,
+    "#EEEAF6",
+    "#66565D"
+)
 
 
 # ==============================
@@ -234,25 +349,25 @@ if forecast:
             "Temperature": f"{item['temperature']:.1f}°C"
         })
 
-    st.dataframe(
-        table,
-        hide_index=True,
-        use_container_width=True
-    )
+    pastel_table(table)
 
     best = max(
         ranked,
         key=lambda x: x["score"]
     )
 
-    st.success(
-        f"⭐ Best window: {best['time']} ({best['score']}/100)"
+    pastel_box(
+        f"⭐ Best window: {best['time']} ({best['score']}/100)",
+        "#E9F0E6",
+        "#536653"
     )
 
 else:
 
-    st.warning(
-        "Forecast unavailable."
+    pastel_box(
+        "⚠️ Forecast unavailable.",
+        "#FCEEDC",
+        "#765F49"
     )
 
 
@@ -262,7 +377,7 @@ else:
 
 st.divider()
 
-st.subheader("⚠ Health & Safety Intelligence")
+st.subheader("⚠️ Health & Safety Intelligence")
 
 health = generate_health_risks(
     temp,
@@ -280,7 +395,11 @@ for index, risk in enumerate(health):
 
     with cols[index]:
 
-        st.info(risk["title"])
+        pastel_box(
+            risk["title"],
+            "#F4E6EC",
+            "#66565D"
+        )
 
         st.caption(risk["level"])
 
@@ -317,8 +436,10 @@ if best and best["score"] > score + 10:
 
 for recommendation in recommendations:
 
-    st.success(
-        "✅ " + recommendation
+    pastel_box(
+        "✅ " + recommendation,
+        "#EEEAF6",
+        "#66565D"
     )
 
 
@@ -359,13 +480,16 @@ if best:
 
     if improvement > 10:
 
-        st.info(
-            "WeatherSense recommends waiting because conditions improve significantly."
+        pastel_box(
+            "🌷 WeatherSense recommends waiting because conditions improve significantly.",
+            "#FCEEDC",
+            "#765F49"
         )
 
     else:
 
-        st.success(
-            "Current conditions are already close to the best available time."
+        pastel_box(
+            "💗 Current conditions are already close to the best available time.",
+            "#E9F0E6",
+            "#536653"
         )
-
